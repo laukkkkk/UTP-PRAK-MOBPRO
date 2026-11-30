@@ -2,17 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/login_page.dart';
+import 'features/auth/providers/auth_provider.dart';
 import 'features/setting/providers/theme_provider.dart';
+import 'shell/main_shell.dart';
 
 class IngatinApp extends StatelessWidget {
   const IngatinApp({
     super.key,
     this.isConfigured = true,
     this.themeProvider,
+    this.authProvider,
   });
 
   final bool isConfigured;
   final ThemeProvider? themeProvider;
+  final AuthProvider? authProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +27,12 @@ class IngatinApp extends StatelessWidget {
           ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider!)
         else
           ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+        if (authProvider != null)
+          ChangeNotifierProvider<AuthProvider>.value(value: authProvider!)
+        else
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => AuthProvider(listenAuthChanges: isConfigured),
+          ),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) {
@@ -31,7 +42,7 @@ class IngatinApp extends StatelessWidget {
             darkTheme: AppTheme.darkTheme,
             themeMode: theme.themeMode,
             home: isConfigured
-                ? const _PlaceholderHomeScreen()
+                ? const AuthGate()
                 : const _ConfigErrorScreen(),
           );
         },
@@ -40,19 +51,21 @@ class IngatinApp extends StatelessWidget {
   }
 }
 
-class _PlaceholderHomeScreen extends StatelessWidget {
-  const _PlaceholderHomeScreen();
+/// Mengarahkan user ke LoginPage jika belum masuk, atau MainShell jika sudah masuk.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ingatin'),
-      ),
-      body: const Center(
-        child: Text('Ingatin'),
-      ),
+    final isAuthenticated = context.select<AuthProvider, bool>(
+      (auth) => auth.isAuthenticated,
     );
+
+    if (!isAuthenticated) {
+      return const LoginPage();
+    }
+
+    return const MainShell();
   }
 }
 

@@ -96,6 +96,26 @@ class AppTheme {
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: _lightBackground,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: primaryColor.withValues(alpha: 0.14),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: isSelected ? primaryColor : _lightMutedText,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            color: isSelected ? primaryColor : _lightMutedText,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            fontSize: 12,
+          );
+        }),
+      ),
       dividerTheme: const DividerThemeData(color: _lightBorder, thickness: 1),
     );
   }
@@ -183,6 +203,26 @@ class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: _darkSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: primaryColor.withValues(alpha: 0.2),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: isSelected ? primaryColor : _darkMutedText,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            color: isSelected ? primaryColor : _darkMutedText,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            fontSize: 12,
+          );
+        }),
       ),
       dividerTheme: const DividerThemeData(color: _darkBorder, thickness: 1),
     );
