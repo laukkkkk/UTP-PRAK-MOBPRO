@@ -126,9 +126,21 @@ File APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`.
 
 ---
 
+## Backend Bot Telegram & Reminder (Vercel)
+
+1. Deploy folder `backend/` ke Vercel dengan **Root Directory** diset ke `backend`.
+2. Isi seluruh environment variable sesuai [backend/.env.example](backend/.env.example) (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`).
+3. Endpoint utama:
+   - `GET /api/health` — Cek status layanan (`{"ok":true}`).
+   - `POST /api/telegram` — Webhook bot Telegram (memverifikasi `X-Telegram-Bot-Api-Secret-Token` dan mengunci `TELEGRAM_CHAT_ID` pemilik).
+   - `GET`/`POST /api/reminder` — Reminder harian 09:00 WIB via `cron-job.org` (header `Authorization: Bearer <CRON_SECRET>`).
+4. Untuk mendaftarkan menu perintah bot secara lokal, jalankan `node backend/scripts/set-commands.js`.
+
+---
+
 ## Unduh APK
 
-APK rilis terbaru dapat diunduh melalui halaman [GitHub Releases](https://github.com/laukkkkk/ingatin-app/releases).
+APK rilis terbaru dapat diunduh melalui halaman [GitHub Releases](https://github.com/laukkkkk/UTP-PRAK-MOBPRO.git/releases).
 
 ---
 
