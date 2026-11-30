@@ -2,6 +2,7 @@ import { getSupabaseClient } from '../services/supabase.js';
 
 /**
  * Mengambil state sesi percakapan bot dari tabel `bot_sessions`.
+ * Mengembalikan `null` jika belum ada flow aktif.
  */
 export async function getBotSession(chatId) {
   const supabase = getSupabaseClient();
@@ -12,11 +13,13 @@ export async function getBotSession(chatId) {
     .maybeSingle();
 
   if (error) throw error;
-  return data?.state ?? {};
+  const state = data?.state;
+  if (!state || !state.flow) return null;
+  return state;
 }
 
 /**
- * Menyimpan state sesi percakapan bot ke tabel `bot_sessions`.
+ * Menyimpan state sesi percakapan bot `{ flow, step, data }` ke `bot_sessions`.
  */
 export async function setBotSession(chatId, state) {
   const supabase = getSupabaseClient();
@@ -25,6 +28,19 @@ export async function setBotSession(chatId, state) {
     state,
     updated_at: new Date().toISOString(),
   });
+
+  if (error) throw error;
+}
+
+/**
+ * Menghapus sesi percakapan bot untuk `chatId`.
+ */
+export async function clearBotSession(chatId) {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase
+    .from('bot_sessions')
+    .delete()
+    .eq('chat_id', chatId);
 
   if (error) throw error;
 }
