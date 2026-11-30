@@ -1,17 +1,17 @@
-# ingatin
+# Ingatin
 
-A new Flutter project.
+Aplikasi mobile **Ingatin** berbasis Flutter dengan backend Supabase.
 
-## Getting Started
+## Cara Menjalankan Aplikasi
 
-This project is a starting point for a Flutter application.
+1. Salin `env.example.json` menjadi `env.json` di root proyek, lalu isi nilainya (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, dan `TELEGRAM_BOT_USERNAME`). **Jangan pernah meng-commit `env.json`.**
+2. Ambil dependensi Flutter:
+   ```powershell
+   flutter pub get
+   ```
+3. Jalankan aplikasi dengan konfigurasi dari `env.json`:
+   ```powershell
+   flutter run --dart-define-from-file=env.json
+   ```
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Panduan setup lengkap dan troubleshooting tersedia di [docs/SETUP.md](docs/SETUP.md).
