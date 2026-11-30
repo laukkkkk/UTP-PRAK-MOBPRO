@@ -1,15 +1,28 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ingatin/app.dart';
 import 'package:ingatin/core/theme/app_theme.dart';
 import 'package:ingatin/features/auth/presentation/login_page.dart';
 import 'package:ingatin/features/auth/providers/auth_provider.dart';
+import 'package:ingatin/features/catatan/presentation/catatan_page.dart';
+import 'package:ingatin/features/catatan/providers/notes_provider.dart';
+import 'package:ingatin/features/catatan/providers/todos_provider.dart';
+import 'package:ingatin/features/dashboard/presentation/dashboard_page.dart';
+import 'package:ingatin/features/kerjaan/presentation/kerjaan_page.dart';
+import 'package:ingatin/features/kerjaan/providers/kerjaan_provider.dart';
 import 'package:ingatin/features/setting/providers/theme_provider.dart';
+import 'package:ingatin/features/tugas/presentation/tugas_page.dart';
+import 'package:ingatin/features/tugas/providers/tugas_provider.dart';
 import 'package:ingatin/shell/main_shell.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+  });
   testWidgets('AuthGate menampilkan LoginPage saat belum login',
       (WidgetTester tester) async {
     final authProvider = AuthProvider(listenAuthChanges: false);
@@ -87,27 +100,35 @@ void main() {
   testWidgets('MainShell memiliki 5 tab NavigationBar dan IndexedStack',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const MainShell(),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => TugasProvider()),
+          ChangeNotifierProvider(create: (_) => KerjaanProvider()),
+          ChangeNotifierProvider(create: (_) => NotesProvider()),
+          ChangeNotifierProvider(create: (_) => TodosProvider()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const MainShell(autoLoadTabs: false),
+        ),
       ),
     );
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(IndexedStack), findsOneWidget);
-    expect(find.text('Halaman Dashboard'), findsOneWidget);
+    expect(find.byType(DashboardPage), findsOneWidget);
 
     await tester.tap(find.text('Tugas').last);
     await tester.pump();
-    expect(find.text('Halaman Tugas'), findsOneWidget);
+    expect(find.byType(TugasPage), findsOneWidget);
 
     await tester.tap(find.text('Kerjaan').last);
     await tester.pump();
-    expect(find.text('Halaman Kerjaan'), findsOneWidget);
+    expect(find.byType(KerjaanPage), findsOneWidget);
 
     await tester.tap(find.text('Catatan').last);
     await tester.pump();
-    expect(find.text('Halaman Catatan'), findsOneWidget);
+    expect(find.byType(CatatanPage), findsOneWidget);
 
     await tester.tap(find.text('Setting').last);
     await tester.pump();

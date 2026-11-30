@@ -4,7 +4,11 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/auth/providers/auth_provider.dart';
+import 'features/catatan/providers/notes_provider.dart';
+import 'features/catatan/providers/todos_provider.dart';
+import 'features/kerjaan/providers/kerjaan_provider.dart';
 import 'features/setting/providers/theme_provider.dart';
+import 'features/tugas/providers/tugas_provider.dart';
 import 'shell/main_shell.dart';
 
 class IngatinApp extends StatelessWidget {
@@ -13,11 +17,19 @@ class IngatinApp extends StatelessWidget {
     this.isConfigured = true,
     this.themeProvider,
     this.authProvider,
+    this.tugasProvider,
+    this.kerjaanProvider,
+    this.notesProvider,
+    this.todosProvider,
   });
 
   final bool isConfigured;
   final ThemeProvider? themeProvider;
   final AuthProvider? authProvider;
+  final TugasProvider? tugasProvider;
+  final KerjaanProvider? kerjaanProvider;
+  final NotesProvider? notesProvider;
+  final TodosProvider? todosProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +45,24 @@ class IngatinApp extends StatelessWidget {
           ChangeNotifierProvider<AuthProvider>(
             create: (_) => AuthProvider(listenAuthChanges: isConfigured),
           ),
+        if (tugasProvider != null)
+          ChangeNotifierProvider<TugasProvider>.value(value: tugasProvider!)
+        else
+          ChangeNotifierProvider<TugasProvider>(create: (_) => TugasProvider()),
+        if (kerjaanProvider != null)
+          ChangeNotifierProvider<KerjaanProvider>.value(value: kerjaanProvider!)
+        else
+          ChangeNotifierProvider<KerjaanProvider>(
+            create: (_) => KerjaanProvider(),
+          ),
+        if (notesProvider != null)
+          ChangeNotifierProvider<NotesProvider>.value(value: notesProvider!)
+        else
+          ChangeNotifierProvider<NotesProvider>(create: (_) => NotesProvider()),
+        if (todosProvider != null)
+          ChangeNotifierProvider<TodosProvider>.value(value: todosProvider!)
+        else
+          ChangeNotifierProvider<TodosProvider>(create: (_) => TodosProvider()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) {

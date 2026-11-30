@@ -1,8 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/catatan/presentation/catatan_page.dart';
+import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/kerjaan/presentation/kerjaan_page.dart';
+import '../features/tugas/presentation/tugas_page.dart';
+
 /// Kerangka navigasi utama Ingatin dengan 5 tab pada bottom NavigationBar.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.autoLoadTabs = true});
+
+  final bool autoLoadTabs;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -11,24 +18,18 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
-  static const List<_TabPlaceholderPage> _pages = [
-    _TabPlaceholderPage(
-      title: 'Dashboard',
-      icon: Icons.dashboard_outlined,
-    ),
-    _TabPlaceholderPage(
-      title: 'Tugas',
-      icon: Icons.assignment_outlined,
-    ),
-    _TabPlaceholderPage(
-      title: 'Kerjaan',
-      icon: Icons.work_outline,
-    ),
-    _TabPlaceholderPage(
-      title: 'Catatan',
-      icon: Icons.note_alt_outlined,
-    ),
-    _TabPlaceholderPage(
+  void _selectTab(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  late final List<Widget> _pages = [
+    DashboardPage(onSelectTab: _selectTab),
+    TugasPage(autoLoad: widget.autoLoadTabs),
+    KerjaanPage(autoLoad: widget.autoLoadTabs),
+    CatatanPage(autoLoad: widget.autoLoadTabs),
+    const _TabPlaceholderPage(
       title: 'Setting',
       icon: Icons.settings_outlined,
     ),
