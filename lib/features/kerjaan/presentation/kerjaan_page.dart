@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/deadline_utils.dart';
+import '../../../core/widgets/state_views.dart';
 import '../data/kerjaan_model.dart';
 import '../providers/kerjaan_provider.dart';
 import 'kerjaan_form_sheet.dart';
@@ -109,6 +110,7 @@ class _KerjaanPageState extends State<KerjaanPage> {
               ),
             ),
           ),
+          if (provider.isOffline) const OfflineBanner(),
           Expanded(
             child: _buildBody(provider, visibleItems),
           ),
@@ -117,54 +119,42 @@ class _KerjaanPageState extends State<KerjaanPage> {
     );
   }
 
+  Future<void> _toggleSelesai(
+    KerjaanProvider provider,
+    Kerjaan kerjaan,
+  ) async {
+    final ok = await provider.toggleSelesai(kerjaan);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Gagal mengubah status kerjaan.',
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildBody(KerjaanProvider provider, List<Kerjaan> visibleItems) {
     if (provider.isLoading && provider.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingStateView();
     }
 
     if (provider.errorMessage != null && provider.items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                provider.errorMessage!,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => provider.load(),
-                child: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorStateView(
+        message: provider.errorMessage!,
+        onRetry: () => provider.load(),
       );
     }
 
     return RefreshIndicator(
       onRefresh: () => provider.load(),
       child: visibleItems.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: 120),
-                Icon(
-                  Icons.work_outline,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _showSelesai
-                      ? 'Belum ada kerjaan yang selesai'
-                      : 'Belum ada kerjaan',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
+          ? EmptyStateView(
+              icon: Icons.work_outline,
+              message: _showSelesai
+                  ? 'Belum ada kerjaan yang selesai'
+                  : 'Belum ada kerjaan',
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -176,7 +166,7 @@ class _KerjaanPageState extends State<KerjaanPage> {
                 return _KerjaanCard(
                   kerjaan: kerjaan,
                   onTap: () => _openForm(kerjaan),
-                  onToggle: () => provider.toggleSelesai(kerjaan),
+                  onToggle: () => _toggleSelesai(provider, kerjaan),
                   onDelete: () => _confirmDelete(kerjaan),
                 );
               },

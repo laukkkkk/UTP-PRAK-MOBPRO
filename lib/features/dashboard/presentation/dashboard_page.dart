@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/deadline_utils.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../catatan/data/note_model.dart';
 import '../../catatan/data/todo_model.dart';
 import '../../catatan/providers/notes_provider.dart';
@@ -63,6 +64,10 @@ class DashboardPage extends StatelessWidget {
       'EEEE, d MMMM yyyy',
       'id_ID',
     ).format(DateTime.now());
+    final isOffline = tugasProvider.isOffline ||
+        kerjaanProvider.isOffline ||
+        todosProvider.isOffline ||
+        notesProvider.isOffline;
 
     return Scaffold(
       appBar: AppBar(
@@ -74,6 +79,10 @@ class DashboardPage extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            if (isOffline) ...[
+              const OfflineBanner(),
+              const SizedBox(height: 4),
+            ],
             Text(
               '${_greeting()}!',
               style: theme.textTheme.headlineSmall?.copyWith(

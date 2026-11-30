@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/catatan/presentation/catatan_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/kerjaan/presentation/kerjaan_page.dart';
+import '../features/setting/presentation/setting_page.dart';
 import '../features/tugas/presentation/tugas_page.dart';
 
 /// Kerangka navigasi utama Ingatin dengan 5 tab pada bottom NavigationBar.
@@ -29,10 +30,7 @@ class _MainShellState extends State<MainShell> {
     TugasPage(autoLoad: widget.autoLoadTabs),
     KerjaanPage(autoLoad: widget.autoLoadTabs),
     CatatanPage(autoLoad: widget.autoLoadTabs),
-    const _TabPlaceholderPage(
-      title: 'Setting',
-      icon: Icons.settings_outlined,
-    ),
+    const SettingPage(),
   ];
 
   @override
@@ -53,11 +51,7 @@ class _MainShellState extends State<MainShell> {
         ),
         child: NavigationBar(
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
+          onDestinationSelected: _selectTab,
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
@@ -83,43 +77,6 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),
               label: 'Setting',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TabPlaceholderPage extends StatelessWidget {
-  const _TabPlaceholderPage({
-    required this.title,
-    required this.icon,
-  });
-
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 48,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Halaman $title',
-              style: theme.textTheme.titleMedium,
             ),
           ],
         ),

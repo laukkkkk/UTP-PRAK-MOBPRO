@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/local_cache.dart';
 import '../data/kerjaan_model.dart';
 import '../data/kerjaan_repository.dart';
 
-/// Provider state untuk mengelola daftar kerjaan freelance.
+/// Provider state untuk mengelola daftar kerjaan dengan dukungan cache offline.
 class KerjaanProvider extends ChangeNotifier {
   KerjaanProvider([this._repository]);
 
@@ -12,10 +13,12 @@ class KerjaanProvider extends ChangeNotifier {
 
   List<Kerjaan> _items = [];
   bool _isLoading = false;
+  bool _isOffline = false;
   String? _errorMessage;
 
   List<Kerjaan> get items => List.unmodifiable(_items);
   bool get isLoading => _isLoading;
+  bool get isOffline => _isOffline;
   String? get errorMessage => _errorMessage;
 
   List<Kerjaan> get belumSelesai =>
@@ -23,6 +26,13 @@ class KerjaanProvider extends ChangeNotifier {
 
   List<Kerjaan> get selesai =>
       _items.where((item) => item.selesai).toList(growable: false);
+
+  Future<void> _saveCache() async {
+    await LocalCache.saveList(
+      LocalCache.kerjaanKey,
+      _items.map((item) => item.toJson()).toList(),
+    );
+  }
 
   Future<void> load() async {
     _isLoading = true;
@@ -32,8 +42,18 @@ class KerjaanProvider extends ChangeNotifier {
     try {
       final fetched = await _repo.fetchAll();
       _items = _sortedByDeadline(fetched);
+      _isOffline = false;
+      await _saveCache();
     } catch (_) {
-      _errorMessage = 'Gagal memuat daftar kerjaan. Periksa koneksi Anda.';
+      final cached = await LocalCache.loadList(LocalCache.kerjaanKey);
+      if (cached != null) {
+        _items = _sortedByDeadline(cached.map(Kerjaan.fromJson).toList());
+        _isOffline = true;
+        _errorMessage = null;
+      } else {
+        _isOffline = false;
+        _errorMessage = 'Gagal memuat daftar kerjaan. Periksa koneksi Anda.';
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -45,10 +65,12 @@ class KerjaanProvider extends ChangeNotifier {
     try {
       final created = await _repo.create(kerjaan);
       _items = _sortedByDeadline([..._items, created]);
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal menambahkan kerjaan. Coba lagi.';
+      _errorMessage = 'Gagal menambahkan kerjaan. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -61,10 +83,12 @@ class KerjaanProvider extends ChangeNotifier {
       _items = _sortedByDeadline(
         _items.map((item) => item.id == updated.id ? updated : item).toList(),
       );
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal memperbarui kerjaan. Coba lagi.';
+      _errorMessage = 'Gagal memperbarui kerjaan. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -78,10 +102,12 @@ class KerjaanProvider extends ChangeNotifier {
       _items = _sortedByDeadline(
         _items.map((item) => item.id == updated.id ? updated : item).toList(),
       );
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal mengubah status kerjaan. Coba lagi.';
+      _errorMessage = 'Gagal mengubah status kerjaan. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -92,10 +118,12 @@ class KerjaanProvider extends ChangeNotifier {
     try {
       await _repo.delete(id);
       _items = _items.where((item) => item.id != id).toList();
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal menghapus kerjaan. Coba lagi.';
+      _errorMessage = 'Gagal menghapus kerjaan. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }

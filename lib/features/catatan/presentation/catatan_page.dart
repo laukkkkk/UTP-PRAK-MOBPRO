@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/deadline_utils.dart';
+import '../../../core/widgets/state_views.dart';
 import '../data/note_model.dart';
 import '../data/todo_model.dart';
 import '../providers/notes_provider.dart';
@@ -134,103 +135,93 @@ class _NotesSection extends StatelessWidget {
     final provider = context.watch<NotesProvider>();
 
     if (provider.isLoading && provider.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingStateView();
     }
 
     if (provider.errorMessage != null && provider.items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => provider.load(),
-                child: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorStateView(
+        message: provider.errorMessage!,
+        onRetry: () => provider.load(),
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () => provider.load(),
-      child: provider.items.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: 120),
-                Icon(
-                  Icons.note_alt_outlined,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Belum ada catatan',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-              itemCount: provider.items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final note = provider.items[index];
-                return Card(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => onEdit(note),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
+    return Column(
+      children: [
+        if (provider.isOffline) const OfflineBanner(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => provider.load(),
+            child: provider.items.isEmpty
+                ? const EmptyStateView(
+                    icon: Icons.note_alt_outlined,
+                    message: 'Belum ada catatan',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    itemCount: provider.items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final note = provider.items[index];
+                      return Card(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => onEdit(note),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  note.isi,
-                                  style: Theme.of(context).textTheme.bodyLarge,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        note.isi,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        formatDeadline(note.createdAt),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  formatDeadline(note.createdAt),
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                PopupMenuButton<String>(
+                                  onSelected: (value) {
+                                    if (value == 'edit') {
+                                      onEdit(note);
+                                    } else if (value == 'delete') {
+                                      _confirmDelete(context, note);
+                                    }
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text('Ubah'),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Hapus'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          PopupMenuButton<String>(
-                            onSelected: (value) {
-                              if (value == 'edit') {
-                                onEdit(note);
-                              } else if (value == 'delete') {
-                                _confirmDelete(context, note);
-                              }
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Ubah')),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Hapus'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -513,89 +504,90 @@ class _TodosSectionState extends State<_TodosSection> {
     );
   }
 
-  Widget _buildList(TodosProvider provider) {
-    if (provider.isLoading && provider.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (provider.errorMessage != null && provider.items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => provider.load(),
-                child: const Text('Coba lagi'),
-              ),
-            ],
+  Future<void> _toggleTodo(TodosProvider provider, Todo todo) async {
+    final ok = await provider.toggleSelesai(todo);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Gagal mengubah status to-do.',
           ),
         ),
       );
     }
+  }
 
-    return RefreshIndicator(
-      onRefresh: () => provider.load(),
-      child: provider.items.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: 100),
-                Icon(
-                  Icons.checklist_outlined,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Belum ada to-do',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              itemCount: provider.items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final todo = provider.items[index];
-                return Card(
-                  child: ListTile(
-                    onTap: () => _editTodo(todo),
-                    leading: Checkbox(
-                      value: todo.selesai,
-                      onChanged: (_) => provider.toggleSelesai(todo),
-                    ),
-                    title: Text(
-                      todo.isi,
-                      style: TextStyle(
-                        decoration: todo.selesai
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                      ),
-                    ),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          _editTodo(todo);
-                        } else if (value == 'delete') {
-                          _confirmDelete(todo);
-                        }
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Ubah')),
-                        PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                      ],
-                    ),
+  Widget _buildList(TodosProvider provider) {
+    if (provider.isLoading && provider.items.isEmpty) {
+      return const LoadingStateView();
+    }
+
+    if (provider.errorMessage != null && provider.items.isEmpty) {
+      return ErrorStateView(
+        message: provider.errorMessage!,
+        onRetry: () => provider.load(),
+      );
+    }
+
+    return Column(
+      children: [
+        if (provider.isOffline) const OfflineBanner(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => provider.load(),
+            child: provider.items.isEmpty
+                ? const EmptyStateView(
+                    icon: Icons.checklist_outlined,
+                    message: 'Belum ada to-do',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: provider.items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final todo = provider.items[index];
+                      return Card(
+                        child: ListTile(
+                          onTap: () => _editTodo(todo),
+                          leading: Checkbox(
+                            value: todo.selesai,
+                            onChanged: (_) => _toggleTodo(provider, todo),
+                          ),
+                          title: Text(
+                            todo.isi,
+                            style: TextStyle(
+                              decoration: todo.selesai
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
+                            ),
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _editTodo(todo);
+                              } else if (value == 'delete') {
+                                _confirmDelete(todo);
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Ubah'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Hapus'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+          ),
+        ),
+      ],
     );
   }
 }

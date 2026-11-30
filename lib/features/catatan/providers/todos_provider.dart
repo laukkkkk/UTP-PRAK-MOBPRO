@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/local_cache.dart';
 import '../data/todo_model.dart';
 import '../data/todo_repository.dart';
 
-/// Provider state untuk mengelola daftar to-do.
+/// Provider state untuk mengelola daftar to-do dengan dukungan cache offline.
 class TodosProvider extends ChangeNotifier {
   TodosProvider([this._repository]);
 
@@ -12,11 +13,20 @@ class TodosProvider extends ChangeNotifier {
 
   List<Todo> _items = [];
   bool _isLoading = false;
+  bool _isOffline = false;
   String? _errorMessage;
 
   List<Todo> get items => List.unmodifiable(_items);
   bool get isLoading => _isLoading;
+  bool get isOffline => _isOffline;
   String? get errorMessage => _errorMessage;
+
+  Future<void> _saveCache() async {
+    await LocalCache.saveList(
+      LocalCache.todosKey,
+      _items.map((item) => item.toJson()).toList(),
+    );
+  }
 
   Future<void> load() async {
     _isLoading = true;
@@ -26,8 +36,18 @@ class TodosProvider extends ChangeNotifier {
     try {
       final fetched = await _repo.fetchAll();
       _items = _sortedTodos(fetched);
+      _isOffline = false;
+      await _saveCache();
     } catch (_) {
-      _errorMessage = 'Gagal memuat daftar to-do. Periksa koneksi Anda.';
+      final cached = await LocalCache.loadList(LocalCache.todosKey);
+      if (cached != null) {
+        _items = _sortedTodos(cached.map(Todo.fromJson).toList());
+        _isOffline = true;
+        _errorMessage = null;
+      } else {
+        _isOffline = false;
+        _errorMessage = 'Gagal memuat daftar to-do. Periksa koneksi Anda.';
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -45,10 +65,12 @@ class TodosProvider extends ChangeNotifier {
       );
       final created = await _repo.create(draft);
       _items = _sortedTodos([created, ..._items]);
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal menambahkan to-do. Coba lagi.';
+      _errorMessage = 'Gagal menambahkan to-do. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -61,10 +83,12 @@ class TodosProvider extends ChangeNotifier {
       _items = _sortedTodos(
         _items.map((item) => item.id == updated.id ? updated : item).toList(),
       );
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal memperbarui to-do. Coba lagi.';
+      _errorMessage = 'Gagal memperbarui to-do. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -78,10 +102,12 @@ class TodosProvider extends ChangeNotifier {
       _items = _sortedTodos(
         _items.map((item) => item.id == updated.id ? updated : item).toList(),
       );
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal mengubah status to-do. Coba lagi.';
+      _errorMessage = 'Gagal mengubah status to-do. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }
@@ -92,10 +118,12 @@ class TodosProvider extends ChangeNotifier {
     try {
       await _repo.delete(id);
       _items = _items.where((item) => item.id != id).toList();
+      _isOffline = false;
+      await _saveCache();
       notifyListeners();
       return true;
     } catch (_) {
-      _errorMessage = 'Gagal menghapus to-do. Coba lagi.';
+      _errorMessage = 'Gagal menghapus to-do. Butuh koneksi internet.';
       notifyListeners();
       return false;
     }

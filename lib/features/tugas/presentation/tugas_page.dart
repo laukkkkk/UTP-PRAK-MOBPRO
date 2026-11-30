@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/deadline_utils.dart';
+import '../../../core/widgets/state_views.dart';
 import '../data/tugas_model.dart';
 import '../providers/tugas_provider.dart';
 import 'tugas_form_sheet.dart';
@@ -119,6 +120,7 @@ class _TugasPageState extends State<TugasPage> {
               ),
             ),
           ),
+          if (provider.isOffline) const OfflineBanner(),
           Expanded(
             child: _buildBody(provider, visibleItems),
           ),
@@ -127,54 +129,39 @@ class _TugasPageState extends State<TugasPage> {
     );
   }
 
+  Future<void> _toggleSelesai(TugasProvider provider, Tugas tugas) async {
+    final ok = await provider.toggleSelesai(tugas);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Gagal mengubah status tugas.',
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildBody(TugasProvider provider, List<Tugas> visibleItems) {
     if (provider.isLoading && provider.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingStateView();
     }
 
     if (provider.errorMessage != null && provider.items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                provider.errorMessage!,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => provider.load(),
-                child: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorStateView(
+        message: provider.errorMessage!,
+        onRetry: () => provider.load(),
       );
     }
 
     return RefreshIndicator(
       onRefresh: () => provider.load(),
       child: visibleItems.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: 120),
-                Icon(
-                  Icons.assignment_turned_in_outlined,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _showSelesai
-                      ? 'Belum ada tugas yang selesai'
-                      : 'Belum ada tugas',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
+          ? EmptyStateView(
+              icon: Icons.assignment_turned_in_outlined,
+              message: _showSelesai
+                  ? 'Belum ada tugas yang selesai'
+                  : 'Belum ada tugas',
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -186,7 +173,7 @@ class _TugasPageState extends State<TugasPage> {
                 return _TugasCard(
                   tugas: tugas,
                   onTap: () => _openForm(tugas),
-                  onToggle: () => provider.toggleSelesai(tugas),
+                  onToggle: () => _toggleSelesai(provider, tugas),
                   onDelete: () => _confirmDelete(tugas),
                   onOpenLink: tugas.link != null && tugas.link!.trim().isNotEmpty
                       ? () => _openLink(tugas.link!)

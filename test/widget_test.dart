@@ -14,6 +14,7 @@ import 'package:ingatin/features/catatan/providers/todos_provider.dart';
 import 'package:ingatin/features/dashboard/presentation/dashboard_page.dart';
 import 'package:ingatin/features/kerjaan/presentation/kerjaan_page.dart';
 import 'package:ingatin/features/kerjaan/providers/kerjaan_provider.dart';
+import 'package:ingatin/features/setting/presentation/setting_page.dart';
 import 'package:ingatin/features/setting/providers/theme_provider.dart';
 import 'package:ingatin/features/tugas/presentation/tugas_page.dart';
 import 'package:ingatin/features/tugas/providers/tugas_provider.dart';
@@ -102,6 +103,10 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(listenAuthChanges: false),
+          ),
           ChangeNotifierProvider(create: (_) => TugasProvider()),
           ChangeNotifierProvider(create: (_) => KerjaanProvider()),
           ChangeNotifierProvider(create: (_) => NotesProvider()),
@@ -132,6 +137,6 @@ void main() {
 
     await tester.tap(find.text('Setting').last);
     await tester.pump();
-    expect(find.text('Halaman Setting'), findsOneWidget);
+    expect(find.byType(SettingPage), findsOneWidget);
   });
 }
